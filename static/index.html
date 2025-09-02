@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI代码分析器 - 智能代码分析平台</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #4a5568;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input {
+            opacity: 0;
+            position: absolute;
+            z-index: -1;
+        }
+
+        .file-input-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #718096;
+            font-weight: 500;
+        }
+
+        .file-input-label:hover {
+            border-color: #667eea;
+            color: #667eea;
+            background-color: #f7fafc;
+        }
+
+        .file-input-label.has-file {
+            border-color: #48bb78;
+            color: #48bb78;
+            background-color: #f0fff4;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .status-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .status-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .status-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .status-icon.healthy {
+            color: #48bb78;
+        }
+
+        .status-icon.loading {
+            color: #ed8936;
+            animation: spin 1s linear infinite;
+        }
+
+        .status-icon.error {
+            color: #f56565;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            grid-column: 1 / -1;
+        }
+
+        .result-content {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .result-content pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .loading .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e2e8f0;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .error {
+            color: #f56565;
+            background: #fed7d7;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f56565;
+        }
+
+        .success {
+            color: #48bb78;
+            background: #c6f6d5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .feature-item {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .feature-title {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .location-item {
+            background: #f7fafc;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            opacity: 0.8;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .container {
+                padding: 15px;
+            }
+        }
+
+        .api-links {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .api-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 12px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+
+        .api-link:hover {
+            background: #5a67d8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1><i class="fas fa-robot"></i> AI代码分析器</h1>
+            <p>基于人工智能的智能代码分析平台，支持多种编程语言和框架</p>
+        </div>
+
+        <!-- 状态卡片 -->
+        <div class="status-section">
+            <div class="status-card">
+                <div class="status-icon healthy" id="serviceStatus">
+                    <i class="fas fa-server"></i>
+                </div>
+                <h3>服务状态</h3>
+                <p id="serviceStatusText">检查中...</p>
+            </div>
+            <div class="status-card">
+                <div class="status-icon" id="aiStatus">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <h3>AI服务</h3>
+                <p id="aiStatusText">检查中...</p>
+            </div>
+            <div class="status-card">
+                <div class="status-icon healthy">
+                    <i class="fas fa-code"></i>
+                </div>
+                <h3>支持语言</h3>
+                <p>Python, JavaScript, TypeScript, Java</p>
+            </div>
+        </div>
+
+        <!-- 主要内容 -->
+        <div class="main-content">
+            <!-- 分析表单 -->
+            <div class="card">
+                <h2 class="card-title">
+                    <i class="fas fa-search"></i>
+                    代码分析
+                </h2>
+
+                <form id="analyzeForm">
+                    <div class="form-group">
+                        <label class="form-label" for="description">
+                            <i class="fas fa-edit"></i> 功能需求描述
+                        </label>
+                        <textarea
+                            id="description"
+                            class="form-textarea"
+                            placeholder="请详细描述你想要分析的功能需求，例如：&#10;&#10;实现一个用户管理系统，包括：&#10;1. 用户注册和登录功能&#10;2. 密码加密和验证&#10;3. 用户权限管理&#10;4. 会话管理和安全控制"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-file-archive"></i> 上传代码文件
+                        </label>
+                        <div class="file-input-wrapper">
+                            <input type="file" id="codeZip" class="file-input" accept=".zip" required>
+                            <label for="codeZip" class="file-input-label" id="fileLabel">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span>点击选择ZIP文件或拖拽到此处</span>
+                            </label>
+                        </div>
+                        <small style="color: #718096; margin-top: 5px; display: block;">
+                            支持最大50MB的ZIP文件，包含您的项目代码
+                        </small>
+                    </div>
+
+                    <button type="submit" class="btn" id="analyzeBtn">
+                        <i class="fas fa-magic"></i>
+                        开始分析
+                    </button>
+                </form>
+
+                <!-- API链接 -->
+                <div class="api-links">
+                    <a href="/docs" class="api-link" target="_blank">
+                        <i class="fas fa-book"></i> API文档
+                    </a>
+                    <a href="/api/status" class="api-link" target="_blank">
+                        <i class="fas fa-heartbeat"></i> 服务状态
+                    </a>
+                    <a href="/health" class="api-link" target="_blank">
+                        <i class="fas fa-check-circle"></i> 健康检查
+                    </a>
+                </div>
+            </div>
+
+            <!-- 结果显示 -->
+            <div class="card result-section">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    分析结果
+                </h2>
+
+                <div id="resultContainer">
+                    <div style="text-align: center; color: #718096; padding: 40px;">
+                        <i class="fas fa-info-circle" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.5;"></i>
+                        <p>上传代码文件并填写需求描述，开始智能分析</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <p><i class="fas fa-heart" style="color: #f56565;"></i> AI Code Analyzer v1.0.0 - 让代码分析更智能</p>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let isAnalyzing = false;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+            checkServiceStatus();
+        });
+
+        // 初始化应用
+        function initializeApp() {
+            console.log('AI代码分析器已启动');
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 表单提交
+            document.getElementById('analyzeForm').addEventListener('submit', handleFormSubmit);
+
+            // 文件选择
+            document.getElementById('codeZip').addEventListener('change', handleFileSelect);
+
+            // 拖拽上传
+            const fileLabel = document.getElementById('fileLabel');
+            fileLabel.addEventListener('dragover', handleDragOver);
+            fileLabel.addEventListener('drop', handleFileDrop);
+        }
+
+        // 处理表单提交
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            if (isAnalyzing) return;
+
+            const description = document.getElementById('description').value.trim();
+            const fileInput = document.getElementById('codeZip');
+
+            if (!description) {
+                showError('请填写功能需求描述');
+                return;
+            }
+
+            if (!fileInput.files[0]) {
+                showError('请选择要分析的代码ZIP文件');
+                return;
+            }
+
+            // 文件大小检查
+            const file = fileInput.files[0];
+            if (file.size > 50 * 1024 * 1024) {
+                showError('文件大小不能超过50MB');
+                return;
+            }
+
+            await analyzeCode(description, file);
+        }
+
+        // 处理文件选择
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            updateFileLabel(file);
+        }
+
+        // 处理拖拽
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.style.borderColor = '#667eea';
+        }
+
+        // 处理文件拖拽
+        function handleFileDrop(e) {
+            e.preventDefault();
+            e.currentTarget.style.borderColor = '#cbd5e0';
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].name.endsWith('.zip')) {
+                document.getElementById('codeZip').files = files;
+                updateFileLabel(files[0]);
+            } else {
+                showError('请拖拽ZIP格式的文件');
+            }
+        }
+
+        // 更新文件标签
+        function updateFileLabel(file) {
+            const label = document.getElementById('fileLabel');
+            if (file) {
+                label.innerHTML = `
+                    <i class="fas fa-file-archive"></i>
+                    <span>${file.name} (${formatFileSize(file.size)})</span>
+                `;
+                label.classList.add('has-file');
+            } else {
+                label.innerHTML = `
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>点击选择ZIP文件或拖拽到此处</span>
+                `;
+                label.classList.remove('has-file');
+            }
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 分析代码
+        async function analyzeCode(description, file) {
+            isAnalyzing = true;
+            updateAnalyzeButton(true);
+            showLoading();
+
+            const formData = new FormData();
+            formData.append('problem_description', description);
+            formData.append('code_zip', file);
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccess('分析完成！');
+                    displayResult(result);
+                } else {
+                    showError(`分析失败: ${result.error || '未知错误'}`);
+                }
+            } catch (error) {
+                console.error('分析请求失败:', error);
+                showError(`网络错误: ${error.message}`);
+            } finally {
+                isAnalyzing = false;
+                updateAnalyzeButton(false);
+            }
+        }
+
+        // 检查服务状态
+        async function checkServiceStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const status = await response.json();
+
+                updateServiceStatus(status);
+            } catch (error) {
+                console.error('状态检查失败:', error);
+                updateServiceStatus(null);
+            }
+        }
+
+        // 更新服务状态显示
+        function updateServiceStatus(status) {
+            const serviceIcon = document.getElementById('serviceStatus');
+            const serviceText = document.getElementById('serviceStatusText');
+            const aiIcon = document.getElementById('aiStatus');
+            const aiText = document.getElementById('aiStatusText');
+
+            if (status) {
+                // 服务状态
+                serviceIcon.className = 'status-icon healthy';
+                serviceIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                serviceText.textContent = '运行正常';
+
+                // AI服务状态
+                const aiHealthy = status.components?.ai_service?.includes('healthy');
+                aiIcon.className = `status-icon ${aiHealthy ? 'healthy' : 'error'}`;
+                aiIcon.innerHTML = `<i class="fas fa-${aiHealthy ? 'brain' : 'exclamation-triangle'}"></i>`;
+                aiText.textContent = aiHealthy ?
+                    `${status.ai_provider || 'DeepSeek'} 已连接` :
+                    'AI服务异常';
+            } else {
+                serviceIcon.className = 'status-icon error';
+                serviceIcon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                serviceText.textContent = '连接失败';
+
+                aiIcon.className = 'status-icon error';
+                aiIcon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                aiText.textContent = '无法连接';
+            }
+        }
+
+        // 更新分析按钮状态
+        function updateAnalyzeButton(loading) {
+            const btn = document.getElementById('analyzeBtn');
+            if (loading) {
+                btn.disabled = true;
+                btn.innerHTML = `
+                    <div class="spinner"></div>
+                    分析中...
+                `;
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = `
+                    <i class="fas fa-magic"></i>
+                    开始分析
+                `;
+            }
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            const container = document.getElementById('resultContainer');
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>正在分析代码，请稍候...</span>
+                </div>
+            `;
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const container = document.getElementById('resultContainer');
+            container.innerHTML = `
+                <div class="error">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>错误：</strong>${message}
+                </div>
+            `;
+        }
+
+        // 显示成功信息
+        function showSuccess(message) {
+            // 可以在这里添加成功提示的逻辑
+            console.log('成功:', message);
+        }
+
+        // 显示分析结果
+        function displayResult(result) {
+            const container = document.getElementById('resultContainer');
+
+            let html = '<div class="success"><i class="fas fa-check-circle"></i> 分析完成！</div>';
+
+            // 功能分析结果
+            if (result.feature_analysis && result.feature_analysis.length > 0) {
+                html += '<h3 style="margin: 20px 0 15px 0; color: #4a5568;"><i class="fas fa-list-ul"></i> 功能分析结果</h3>';
+
+                result.feature_analysis.forEach((feature, index) => {
+                    html += `
+                        <div class="feature-item">
+                            <div class="feature-title">${index + 1}. ${feature.feature_description}</div>
+                    `;
+
+                    if (feature.implementation_location && feature.implementation_location.length > 0) {
+                        feature.implementation_location.forEach(location => {
+                            html += `
+                                <div class="location-item">
+                                    <i class="fas fa-file-code"></i>
+                                    <strong>文件:</strong> ${location.file} |
+                                    <strong>函数:</strong> ${location.function} |
+                                    <strong>行号:</strong> ${location.lines}
+                                </div>
+                            `;
+                        });
+                    }
+
+                    html += '</div>';
+                });
+            }
+
+            // 执行计划
+            if (result.execution_plan_suggestion) {
+                html += `
+                    <h3 style="margin: 20px 0 15px 0; color: #4a5568;"><i class="fas fa-play-circle"></i> 执行建议</h3>
+                    <div style="background: #f7fafc; padding: 15px; border-radius: 8px; border-left: 4px solid #48bb78;">
+                        ${result.execution_plan_suggestion}
+                    </div>
+                `;
+            }
+
+            // 测试结果
+            if (result.functional_verification) {
+                html += `
+                    <h3 style="margin: 20px 0 15px 0; color: #4a5568;"><i class="fas fa-vial"></i> 功能验证</h3>
+                    <div style="background: #f7fafc; padding: 15px; border-radius: 8px;">
+                        <p><strong>测试状态:</strong> ${result.functional_verification.execution_result?.status || '已生成'}</p>
+                        ${result.functional_verification.execution_result?.tests_run ?
+                            `<p><strong>运行测试:</strong> ${result.functional_verification.execution_result.tests_run} 个</p>` : ''}
+                    </div>
+                `;
+
+                if (result.functional_verification.generated_test_code) {
+                    html += `
+                        <details style="margin-top: 15px;">
+                            <summary style="cursor: pointer; font-weight: 600; color: #4a5568;">
+                                <i class="fas fa-code"></i> 查看生成的测试代码
+                            </summary>
+                            <div class="result-content">
+                                <pre>${escapeHtml(result.functional_verification.generated_test_code)}</pre>
+                            </div>
+                        </details>
+                    `;
+                }
+            }
+
+            // 原始JSON数据
+            html += `
+                <details style="margin-top: 20px;">
+                    <summary style="cursor: pointer; font-weight: 600; color: #4a5568;">
+                        <i class="fas fa-database"></i> 查看完整JSON数据
+                    </summary>
+                    <div class="result-content">
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>
+                </details>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 定期检查服务状态
+        setInterval(checkServiceStatus, 30000); // 每30秒检查一次
+    </script>
+</body>
+</html>
